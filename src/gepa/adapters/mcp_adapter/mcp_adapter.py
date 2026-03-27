@@ -179,9 +179,9 @@ class MCPAdapter(GEPAAdapter[MCPDataInst, MCPTrajectory, MCPOutput]):
 
         # Setup model
         if isinstance(task_model, str):
-            from gepa.lm import LM
+            from gepa.lm import make_lm
 
-            self._lm: LM | None = LM(task_model)
+            self._lm: Any = make_lm(task_model)
         else:
             self._lm = None
         self.task_model = task_model

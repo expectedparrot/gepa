@@ -254,9 +254,9 @@ def optimize(
 
     reflection_lm_callable: LanguageModel | None = None
     if isinstance(reflection_lm, str):
-        from gepa.lm import LM
+        from gepa.lm import make_lm
 
-        reflection_lm_callable = LM(reflection_lm)
+        reflection_lm_callable = make_lm(reflection_lm)
     else:
         reflection_lm_callable = reflection_lm
 

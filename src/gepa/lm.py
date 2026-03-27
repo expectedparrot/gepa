@@ -132,3 +132,57 @@ class LM:
         for k, v in self.completion_kwargs.items():
             params.append(f"{k}={v!r}")
         return f"LM({', '.join(params)})"
+
+
+def _litellm_available() -> bool:
+    """Check if litellm is installed and has at least one API key configured."""
+    try:
+        import litellm  # noqa: F401
+
+        return True
+    except ImportError:
+        return False
+
+
+def _edsl_available() -> bool:
+    """Check if edsl is installed and has an API key configured."""
+    try:
+        import os
+
+        import edsl  # noqa: F401
+
+        return bool(os.environ.get("EXPECTED_PARROT_API_KEY"))
+    except ImportError:
+        return False
+
+
+def make_lm(model_name: str, **kwargs: Any) -> Any:
+    """Create a LanguageModel from a model name string.
+
+    Tries LiteLLM first; if unavailable, falls back to EDSL.
+
+    Args:
+        model_name: Model identifier (e.g. ``"openai/gpt-4o"`` or ``"gpt-4o"``).
+        **kwargs: Forwarded to the underlying LM constructor (e.g. ``temperature``).
+
+    Returns:
+        A callable conforming to the ``LanguageModel`` protocol.
+
+    Raises:
+        RuntimeError: If neither LiteLLM nor EDSL is available.
+    """
+    if _litellm_available():
+        return LM(model_name, **kwargs)
+
+    if _edsl_available():
+        from gepa.edsl_lm import EDSLLM
+
+        # EDSL uses bare model names (e.g. "gpt-4o") not "openai/gpt-4o"
+        edsl_model_name = model_name.split("/", 1)[-1] if "/" in model_name else model_name
+        logger.info("LiteLLM not available, using EDSL backend for model %r", edsl_model_name)
+        return EDSLLM(edsl_model_name, **kwargs)
+
+    raise RuntimeError(
+        "No LLM backend available. Install litellm (pip install litellm) and set API keys, "
+        "or install edsl (pip install edsl) and set EXPECTED_PARROT_API_KEY."
+    )

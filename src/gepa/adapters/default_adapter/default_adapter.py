@@ -93,9 +93,9 @@ class DefaultAdapter(GEPAAdapter[DefaultDataInst, DefaultTrajectory, DefaultRoll
         litellm_batch_completion_kwargs: dict[str, Any] | None = None,
     ):
         if isinstance(model, str):
-            from gepa.lm import LM
+            from gepa.lm import make_lm
 
-            self._lm = LM(model)
+            self._lm = make_lm(model)
         else:
             self._lm = None
         self.model = model
