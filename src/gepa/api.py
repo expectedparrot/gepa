@@ -256,7 +256,7 @@ def optimize(
     if isinstance(reflection_lm, str):
         from gepa.lm import make_lm
 
-        reflection_lm_callable = make_lm(reflection_lm)
+        reflection_lm_callable = make_lm(reflection_lm, cache=False)
     else:
         reflection_lm_callable = reflection_lm
 

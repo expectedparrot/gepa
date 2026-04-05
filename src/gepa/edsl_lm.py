@@ -36,6 +36,11 @@ class EDSLLM:
     Args:
         model_name: EDSL model identifier, e.g. ``"gpt-4o"`` or ``"claude-sonnet-4-6"``.
         temperature: Sampling temperature.
+        cache: Whether to cache EDSL results. Set to ``False`` when the
+            caller needs stochastic (non-deterministic) responses across
+            repeated calls with the same prompt — e.g. GEPA's reflective
+            mutation loop, where seeing varied outputs is essential for
+            proposing diverse candidates.  Defaults to ``True``.
         **kwargs: Extra keyword arguments forwarded to ``edsl.Model``.
     """
 
@@ -43,6 +48,7 @@ class EDSLLM:
         self,
         model_name: str,
         temperature: float | None = None,
+        cache: bool = True,
         **kwargs: Any,
     ):
         from edsl import Model
@@ -53,6 +59,7 @@ class EDSLLM:
         model_kwargs.update(kwargs)
         self.model = Model(model_name, **model_kwargs)
         self.model_name = model_name
+        self.cache = cache
 
     def __call__(self, prompt: str | list[dict[str, Any]]) -> str:
         from edsl import Agent, QuestionFreeText, Scenario
@@ -65,6 +72,7 @@ class EDSLLM:
             results = q.by(self.model).run(
                 disable_remote_inference=False,
                 progress_bar=False,
+                cache=self.cache,
             )
             return results.select("answer.response").first()
 
@@ -110,6 +118,7 @@ class EDSLLM:
         results = job.run(
             disable_remote_inference=False,
             progress_bar=False,
+            cache=self.cache,
         )
         return results.select("answer.response").first()
 
@@ -151,6 +160,7 @@ class EDSLLM:
         results = job.run(
             disable_remote_inference=False,
             progress_bar=False,
+            cache=self.cache,
         )
         return results.select("answer.response").to_list()
 

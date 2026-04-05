@@ -842,7 +842,7 @@ class GEPAConfig:
         return GEPAConfig(**d)
 
 
-def make_litellm_lm(model_name: str) -> LanguageModel:
+def make_litellm_lm(model_name: str, *, cache: bool = True) -> LanguageModel:
     """Convert a model name string to a :class:`LanguageModel` callable.
 
     The returned callable conforms to the ``LanguageModel`` protocol and
@@ -850,10 +850,16 @@ def make_litellm_lm(model_name: str) -> LanguageModel:
     a multimodal messages list (with content arrays containing images).
 
     Tries LiteLLM first; if unavailable, falls back to EDSL.
+
+    Args:
+        model_name: Model identifier (e.g. ``"openai/gpt-4o"``).
+        cache: Whether to cache results.  Set to ``False`` for the
+            reflection / refiner LMs so that repeated prompts produce
+            diverse proposals instead of identical cached responses.
     """
     from gepa.lm import make_lm
 
-    return make_lm(model_name)
+    return make_lm(model_name, cache=cache)
 
 
 class EvaluatorWrapper:
@@ -1255,14 +1261,20 @@ def optimize_anything(
     if config.refiner is not None and config.refiner.refiner_lm is None:
         config.refiner.refiner_lm = config.reflection.reflection_lm
 
-    # Convert reflection_lm string to callable
+    # Convert reflection_lm string to callable.
+    # Reflection and refiner LMs use cache=False so that repeated prompts
+    # produce diverse proposals rather than identical cached responses.
     if isinstance(config.reflection.reflection_lm, str):
-        config.reflection.reflection_lm = make_litellm_lm(config.reflection.reflection_lm)
+        config.reflection.reflection_lm = make_litellm_lm(
+            config.reflection.reflection_lm, cache=False
+        )
 
-    # Convert refiner_lm string to LiteLLM callable (if refiner is enabled)
+    # Convert refiner_lm string to callable (if refiner is enabled)
     if config.refiner is not None:
         if isinstance(config.refiner.refiner_lm, str):
-            config.refiner.refiner_lm = make_litellm_lm(config.refiner.refiner_lm)
+            config.refiner.refiner_lm = make_litellm_lm(
+                config.refiner.refiner_lm, cache=False
+            )
 
     # Generate seed candidate via LLM if seed_candidate was None
     if needs_seed_generation:

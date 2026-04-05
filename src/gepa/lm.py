@@ -163,7 +163,9 @@ def make_lm(model_name: str, **kwargs: Any) -> Any:
 
     Args:
         model_name: Model identifier (e.g. ``"openai/gpt-4o"`` or ``"gpt-4o"``).
-        **kwargs: Forwarded to the underlying LM constructor (e.g. ``temperature``).
+        **kwargs: Forwarded to the underlying LM constructor (e.g. ``temperature``,
+            ``cache``).  The ``cache`` kwarg is only meaningful for the EDSL
+            backend; it is silently stripped when using LiteLLM.
 
     Returns:
         A callable conforming to the ``LanguageModel`` protocol.
@@ -172,7 +174,9 @@ def make_lm(model_name: str, **kwargs: Any) -> Any:
         RuntimeError: If neither LiteLLM nor EDSL is available.
     """
     if _litellm_available():
-        return LM(model_name, **kwargs)
+        # LM (LiteLLM wrapper) does not accept 'cache'; strip it.
+        litellm_kwargs = {k: v for k, v in kwargs.items() if k != "cache"}
+        return LM(model_name, **litellm_kwargs)
 
     if _edsl_available():
         from gepa.edsl_lm import EDSLLM
