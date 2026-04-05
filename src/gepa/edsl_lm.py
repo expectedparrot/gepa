@@ -41,6 +41,8 @@ class EDSLLM:
             repeated calls with the same prompt — e.g. GEPA's reflective
             mutation loop, where seeing varied outputs is essential for
             proposing diverse candidates.  Defaults to ``True``.
+            When ``False``, both the local EDSL cache and the Expected
+            Parrot server-side remote cache are disabled.
         **kwargs: Extra keyword arguments forwarded to ``edsl.Model``.
     """
 
@@ -60,6 +62,11 @@ class EDSLLM:
         self.model = Model(model_name, **model_kwargs)
         self.model_name = model_name
         self.cache = cache
+        # When local cache is disabled, also disable the Expected Parrot
+        # server-side remote cache.  Without this, repeated calls with the
+        # same prompt return identical cached results even with cache=False,
+        # because EDSL's remote cache is a separate layer.
+        self.disable_remote_cache = not cache
 
     def __call__(self, prompt: str | list[dict[str, Any]]) -> str:
         from edsl import Agent, QuestionFreeText, Scenario
@@ -73,6 +80,7 @@ class EDSLLM:
                 disable_remote_inference=False,
                 progress_bar=False,
                 cache=self.cache,
+                disable_remote_cache=self.disable_remote_cache,
             )
             return results.select("answer.response").first()
 
@@ -119,6 +127,7 @@ class EDSLLM:
             disable_remote_inference=False,
             progress_bar=False,
             cache=self.cache,
+            disable_remote_cache=self.disable_remote_cache,
         )
         return results.select("answer.response").first()
 
@@ -161,6 +170,7 @@ class EDSLLM:
             disable_remote_inference=False,
             progress_bar=False,
             cache=self.cache,
+            disable_remote_cache=self.disable_remote_cache,
         )
         return results.select("answer.response").to_list()
 
